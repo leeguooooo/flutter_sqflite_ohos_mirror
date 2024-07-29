@@ -187,27 +187,19 @@ export class SqfLiteHelper {
     if (SqfLiteHelper.dataBaseList.has(dataBaseName)) {
       return SqfLiteHelper.dataBaseList.get(dataBaseName) as relationalStore.RdbStore | null;
     }
-    Log.i(TAG, '没有加载这个数据库', '%{public}s');
+    Log.i(TAG, '没有加载这个数据库', '%{public}s', dataBaseName);
     return null;
   }
 
   /// 从已加载的列表里获取一个数据库
-  public static getDatabaseOrError(call: MethodCall, result: MethodResult): relationalStore.RdbStore | null {
+  public static getDatabaseOrError(call: MethodCall): relationalStore.RdbStore | null {
     let dataBaseId: number = call.argument("id");
     let databaseName: string | undefined = SqfLiteHelper.dBIdList.get(dataBaseId);
     if (typeof databaseName == undefined) {
-      result.error('sqlite_error', "database_closed" + "" + dataBaseId, null);
       return null;
     }
-    let rdbStore = SqfLiteHelper.getOnlyLocal(databaseName as string);
-    if (rdbStore != null) {
-      return rdbStore;
-    } else {
-      result.error('sqlite_error', "database_closed" + "" + dataBaseId, null);
-      return null;
-    }
-    Log.i(TAG, '没有加载这个数据库', '%{public{}s');
-    return null;
+
+    return SqfLiteHelper.getOnlyLocal(databaseName as string);
   }
 
   /// 关闭一个数据库
@@ -257,7 +249,7 @@ export class SqfLiteHelper {
       }
     }
 
-    Log.i(TAG, '~~custom db Dir: ' + customDir + ' system version:' + deviceInfo.osFullName, '');
+    Log.i(TAG, '~~custom db Dir: ' + customDir + ', system version:' + deviceInfo.osFullName, '');
 
     // 从系统中获取
     let config: relationalStore.StoreConfig;
@@ -306,7 +298,6 @@ export class SqfLiteHelper {
         return result;
       }
     }
-
   }
 
   public static async insert(call: MethodCall, result: MethodResult, dataBase: relationalStore.RdbStore): Promise<number> {
@@ -634,21 +625,21 @@ export class SqfLiteHelper {
   }
 
   /// Options操作，设置LogLevel，仅限开发，已被废弃
-  public static async options(call: MethodCall, result: MethodResult): Promise<void> {
+  public static options(call: MethodCall, result: MethodResult): void {
     let logLevel: number | undefined = call.argument(Constant.PARAM_LOG_LEVEL);
     Log.i(TAG, "handle options:" + logLevel);
     result.success(null);
   }
 
   /// 设置debug模式，查看SQL查询，已弃用
-  public static async debugMode(call: MethodCall, result: MethodResult): Promise<void> {
+  public static debugMode(call: MethodCall, result: MethodResult): void {
     let on: boolean = call.args;
     Log.i(TAG, "debugMode:" + on);
     result.success(null);
   }
 
   /// 获取设备版本信息
-  public static async getPlatformVersion(call: MethodCall, result: MethodResult): Promise<void> {
+  public static getPlatformVersion(call: MethodCall, result: MethodResult): void {
     result.success('ohos' + deviceInfo.osFullName);
   }
 

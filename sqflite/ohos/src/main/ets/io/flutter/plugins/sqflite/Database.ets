@@ -152,8 +152,8 @@ export class Database {
   }
 
   /// insert
-  public static insert(operation: Operation, db: relationalStore.RdbStore): void {
-    Database.doInsert(operation, db);
+  public static async insert(operation: Operation, db: relationalStore.RdbStore): Promise<void> {
+    await Database.doInsert(operation, db);
   }
 
   private static async doInsert(operation: Operation, db: relationalStore.RdbStore): Promise<boolean> {
@@ -173,14 +173,15 @@ export class Database {
   }
 
   /// update
-  public static update(operation: Operation, db: relationalStore.RdbStore): void {
-    Database.doUpdate(operation, db);
+  public static async update(operation: Operation, db: relationalStore.RdbStore): Promise<void> {
+    await Database.doUpdate(operation, db);
   }
 
   private static async doUpdate(operation: Operation, db: relationalStore.RdbStore): Promise<boolean> {
     let executeSuccess: boolean = await Database.executeOrError(operation, db, (rows) => {
       operation.success(rows);
     });
+
     if(!executeSuccess) {
       return false;
     }
@@ -194,8 +195,8 @@ export class Database {
   }
 
   /// query
-  public static query(operation: Operation, db: relationalStore.RdbStore): void {
-    Database.doQuery(operation, db);
+  public static async query(operation: Operation, db: relationalStore.RdbStore): Promise<void> {
+    await Database.doQuery(operation, db);
   }
 
   private static async doQuery(operation: Operation, db: relationalStore.RdbStore): Promise<boolean> {

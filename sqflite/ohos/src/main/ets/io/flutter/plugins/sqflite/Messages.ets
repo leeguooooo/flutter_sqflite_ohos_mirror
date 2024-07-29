@@ -13,11 +13,13 @@
 * limitations under the License.
 */
 
-import Log from '@ohos/flutter_ohos/src/main/ets/util/Log';
-import BasicMessageChannel from '@ohos/flutter_ohos/src/main/ets/plugin/common/BasicMessageChannel';
-import { BinaryMessenger } from '@ohos/flutter_ohos/src/main/ets/plugin/common/BinaryMessenger';
-import MessageCodec from '@ohos/flutter_ohos/src/main/ets/plugin/common/MessageCodec';
-import StandardMessageCodec from '@ohos/flutter_ohos/src/main/ets/plugin/common/StandardMessageCodec';
+import {
+  BasicMessageChannel,
+  BinaryMessenger,
+  Log,
+  MessageCodec,
+  StandardMessageCodec,
+} from '@ohos/flutter_ohos'
 import { SqlHelper } from './sql_helper';
 
 
@@ -85,7 +87,7 @@ export abstract class SqfliteApi {
   abstract databaseExists(dataBaseName: string): Promise<boolean>;
 
   static getCodec(): MessageCodec<ESObject> {
-    return new StandardMessageCodec();
+    return StandardMessageCodec.INSTANCE;
   }
 
   static setup(binaryMessenger: BinaryMessenger, api: SqfliteApi) {

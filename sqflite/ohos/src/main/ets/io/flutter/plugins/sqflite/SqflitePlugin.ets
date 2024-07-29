@@ -14,37 +14,238 @@
 */
 
 import common from '@ohos.app.ability.common';
-import AbilityAware from '@ohos/flutter_ohos/src/main/ets/embedding/engine/plugins/ability/AbilityAware';
-import {
-  AbilityPluginBinding
-} from '@ohos/flutter_ohos/src/main/ets/embedding/engine/plugins/ability/AbilityPluginBinding';
-import {
-  FlutterPlugin,
-  FlutterPluginBinding
-} from '@ohos/flutter_ohos/src/main/ets/embedding/engine/plugins/FlutterPlugin';
-import MethodChannel, {
-  MethodCallHandler,
-  MethodResult
-} from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodChannel';
-import Log from '@ohos/flutter_ohos/src/main/ets/util/Log';
-import { BinaryMessenger } from '@ohos/flutter_ohos/src/main/ets/plugin/common/BinaryMessenger';
-import { SqfliteApi } from './Messages';
-import { SqfLiteHelper } from './sqflite_helper';
 import relationalStore from '@ohos.data.relationalStore';
 import { ValueType } from '@ohos.data.ValuesBucket';
-import { SqlHelper } from './sql_helper';
+import {
+  AbilityAware,
+  AbilityPluginBinding,
+  BackgroundMethodChannel,
+  BinaryMessenger,
+  FlutterPlugin,
+  FlutterPluginBinding,
+  Log,
+  MethodCall,
+  MethodResult,
+  SendableMethodCallHandler,
+  SendableStandardMethodCodec,
+  TaskQueueOptions
+} from '@ohos/flutter_ohos';
+
 import { Constant } from './OhosConstant';
-import MethodCall from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodCall';
 import { Database } from './Database';
 import { MethodCallOperation } from './operation/MethodCallOperation';
+import { SqfliteApi } from './Messages';
+import { SqfLiteHelper } from './sqflite_helper';
+import { SqlHelper } from './sql_helper';
 
 const TAG: string = "SqflitePlugin";
 
-export default class SqflitePlugin extends SqfliteApi implements FlutterPlugin, AbilityAware, MethodCallHandler {
+@Sendable
+class SqfLiteMethodCallHandler implements SendableMethodCallHandler {
+
+  async onMethodCall(call: MethodCall, result: MethodResult, ...args: Object[]): Promise<void> {
+    Log.d('SqflitePlugin', '-----onMethodCall step in ---' + call.method)
+    switch (call.method) {
+      case Constant.METHOD_OPEN_DATABASE:
+        await this.handleOpenDatabaseCall(args[0] as common.Context, call, result);
+        break;
+      case Constant.METHOD_GET_DATABASES_PATH:
+        this.handleGetDatabasesPathCall(args[0] as common.Context, call, result);
+        break;
+      case Constant.METHOD_DATABASE_EXISTS:
+        await this.handleDatabaseExistsCall(call, result);
+        break;
+      case Constant.METHOD_EXECUTE:
+        await this.handleExecuteCall(call, result);
+        break;
+      case Constant.METHOD_INSERT:
+        await this.handleInsertCall(call, result);
+        break;
+      case Constant.METHOD_QUERY:
+        await this.handleQueryCall(call, result);
+        break;
+      case Constant.METHOD_UPDATE:
+        await this.handleUpdateCall(call, result);
+        break;
+      case Constant.METHOD_BATCH:
+        await this.handleBatchCall(call, result);
+        break;
+      case Constant.METHOD_OPTIONS:
+        await this.handleOptionsCall(call, result);
+        break;
+      case Constant.METHOD_DEBUG_MODE:
+        await this.handleDebugModeCall(call, result);
+        break;
+      case Constant.METHOD_GET_PLATFORM_VERSION:
+        await this.handleGetPlatformVersionCall(call, result);
+        break;
+      case Constant.METHOD_CLOSE_DATABASE:
+        await this.handleCloseDatabaseCall(call, result);
+        break;
+      case Constant.METHOD_DELETE_DATABASE:
+        await this.handleDeleteDatabaseCall(args[0] as common.Context, call, result);
+        break;
+      default:
+        result.notImplemented();
+        break;
+    }
+  }
+
+  //----------begin
+  /// 打开数据库
+  async handleOpenDatabaseCall(context: common.Context, call: MethodCall, result: MethodResult): Promise<void> {
+    let daPath: string = call.argument(Constant.PARAM_PATH);
+    await SqfLiteHelper.getDataBase(context, daPath, result);
+  }
+
+  /// 获取数据库路径
+  handleGetDatabasesPathCall(context: common.Context, call: MethodCall, result: MethodResult): void {
+    let appContext = context.getApplicationContext();
+    let path: string = appContext.databaseDir;
+    result.success(path);
+  }
+
+  /// 检查数据库是否存在
+  async handleDatabaseExistsCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let dbPath: string = call.argument(Constant.PARAM_PATH);
+    let isExist: boolean = await SqfLiteHelper.checkDatabaseExisted(dbPath);
+    result.success(isExist);
+  }
+
+  /// 执行Sql
+  async handleExecuteCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+
+    let operation: MethodCallOperation = new MethodCallOperation(call, result);
+    await Database.execute(operation, rdbStore);
+  }
+
+  /// 插入数据
+  async handleInsertCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+
+    let sql: string = call.argument(Constant.PARAM_SQL);
+    let dataBaseId: number = call.argument(Constant.PARAM_ID);
+    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
+    let tableName: string = SqlHelper.getInsertSqlTableName(sql);
+
+    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
+    if(tableName.length > 0 && !tableExisted) {
+      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
+      return;
+    }
+
+    let operation: MethodCallOperation = new MethodCallOperation(call, result);
+    await Database.insert(operation, rdbStore);
+  }
+
+  /// 查询数据
+  async handleQueryCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+
+    let sql: string = call.argument(Constant.PARAM_SQL);
+    let dataBaseId: number = call.argument(Constant.PARAM_ID);
+    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
+    let tableName: string = SqlHelper.getQuerySqlTableName(sql);
+
+    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
+    if(tableName.length > 0 && !tableExisted) {
+      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
+      return;
+    }
+
+    let operation: MethodCallOperation = new MethodCallOperation(call, result);
+    await Database.query(operation, rdbStore);
+  }
+
+  /// 更新（包括删除）数据
+  async handleUpdateCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+
+    let sql: string = call.argument(Constant.PARAM_SQL);
+    let dataBaseId: number = call.argument(Constant.PARAM_ID);
+    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
+    let tableName: string = SqlHelper.getUpdateSqlTableName(sql);
+
+    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
+    if(tableName.length > 0 && !tableExisted) {
+      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
+      return;
+    }
+
+    let operation: MethodCallOperation = new MethodCallOperation(call, result);
+    await Database.update(operation, rdbStore);
+  }
+
+  /// batch操作
+  async handleBatchCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+    await Database.batch(call, result, rdbStore);
+  }
+
+  /// Options操作，设置LogLevel，仅限开发，已废弃
+  async handleOptionsCall(call: MethodCall, result: MethodResult): Promise<void> {
+    SqfLiteHelper.options(call, result);
+  }
+
+  /// 设置debug模式，已废弃
+  async handleDebugModeCall(call: MethodCall, result: MethodResult): Promise<void> {
+    SqfLiteHelper.debugMode(call, result);
+  }
+
+  /// 获取设备信息
+  async handleGetPlatformVersionCall(call: MethodCall, result: MethodResult): Promise<void> {
+    SqfLiteHelper.getPlatformVersion(call, result);
+  }
+
+  /// 关闭数据库
+  async handleCloseDatabaseCall(call: MethodCall, result: MethodResult): Promise<void> {
+    let rdbStore = SqfLiteHelper.getDatabaseOrError(call);
+    if (rdbStore == null) {
+      result.error(Constant.SQLITE_ERROR, 'Failed to get database', '');
+      return;
+    }
+    SqfLiteHelper.closeDataBase(call, result);
+  }
+
+  /// 删除数据库
+  async handleDeleteDatabaseCall(context: common.Context, call: MethodCall, result: MethodResult): Promise<void> {
+    let dataBaseName: string = call.argument(Constant.PARAM_PATH);
+    let res = await SqfLiteHelper.deleteDataBase(context, dataBaseName);
+    if (res) {
+      result.success(null);
+    } else {
+      result.error('-1', 'Delete database faile', '');
+    }
+  }
+  //----------end
+}
+
+export default class SqflitePlugin extends SqfliteApi implements FlutterPlugin, AbilityAware {
   private pluginBinding: FlutterPluginBinding | null = null;
   private abilityPluginBinding: AbilityPluginBinding | null = null;
   private context: common.Context | null = null;
-  private channel: MethodChannel | null = null;
+  private channel: BackgroundMethodChannel | null = null;
 
   constructor(context?: common.Context) {
     super();
@@ -59,73 +260,30 @@ export default class SqflitePlugin extends SqfliteApi implements FlutterPlugin, 
 
   onAttachedToEngine(binding: FlutterPluginBinding): void {
     this.pluginBinding = binding;
-    this.channel = new MethodChannel(binding.getBinaryMessenger(), Constant.PLUGIN_KEY);
-    this.channel.setMethodCallHandler(this);
   }
 
   onDetachedFromEngine(binding: FlutterPluginBinding): void {
     this.pluginBinding = null;
   }
 
-  onMethodCall(call: MethodCall, result: MethodResult): void {
-    Log.d(TAG, '-----onMethodCall step in ---' + call.method)
-    switch (call.method) {
-      case Constant.METHOD_OPEN_DATABASE:
-        this.handleOpenDatabaseCall(call, result);
-        break;
-      case Constant.METHOD_GET_DATABASES_PATH:
-        this.handleGetDatabasesPathCall(call, result);
-        break;
-      case Constant.METHOD_DATABASE_EXISTS:
-        this.handleDatabaseExistsCall(call, result);
-        break;
-      case Constant.METHOD_EXECUTE:
-        this.handleExecuteCall(call, result);
-        break;
-      case Constant.METHOD_INSERT:
-        this.handleInsertCall(call, result);
-        break;
-      case Constant.METHOD_QUERY:
-        this.handleQueryCall(call, result);
-        break;
-      case Constant.METHOD_UPDATE:
-        this.handleUpdateCall(call, result);
-        break;
-      case Constant.METHOD_BATCH:
-        this.handleBatchCall(call, result);
-        break;
-      case Constant.METHOD_OPTIONS:
-        this.handleOptionsCall(call, result);
-        break;
-      case Constant.METHOD_DEBUG_MODE:
-        this.handleDebugModeCall(call, result);
-        break;
-      case Constant.METHOD_GET_PLATFORM_VERSION:
-        this.handleGetPlatformVersionCall(call, result);
-        break;
-      case Constant.METHOD_CLOSE_DATABASE:
-        this.handleCloseDatabaseCall(call, result);
-        break;
-      case Constant.METHOD_DELETE_DATABASE:
-        this.handleDeleteDatabaseCall(call, result);
-        break;
-      default:
-        result.notImplemented();
-        break;
-    }
-  }
-
   onAttachedToAbility(binding: AbilityPluginBinding): void {
     Log.i(TAG, "flutter-sqflite-onAttachedToAbility");
     this.setup(this.pluginBinding!.getBinaryMessenger(), this.pluginBinding!.getApplicationContext());
     this.abilityPluginBinding = binding;
-    this.channel?.setMethodCallHandler(this);
+
+    let option: TaskQueueOptions = new TaskQueueOptions().setSingleThreadMode(true);
+    this.channel = new BackgroundMethodChannel(
+      this.pluginBinding!.getBinaryMessenger(),
+      Constant.PLUGIN_KEY,
+      SendableStandardMethodCodec.INSTANCE,
+      this.pluginBinding!.getBinaryMessenger().makeBackgroundTaskQueue(option),
+      this.context!
+    );
+    this.channel!.setMethodCallHandler(new SqfLiteMethodCallHandler());
   }
 
   onDetachedFromAbility(): void {
-  }
-
-  static registerWith(): void {
+    this.channel?.setMethodCallHandler(null);
   }
 
   setup(messenger: BinaryMessenger, context: common.Context) {
@@ -147,152 +305,6 @@ export default class SqflitePlugin extends SqfliteApi implements FlutterPlugin, 
     Log.i(TAG, "HarmonyOS 通信正常");
     return "HarmonyOS 通信正常";
   }
-
-  //----------begin
-  ///打开数据库
-  async handleOpenDatabaseCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let daPath: string = call.argument(Constant.PARAM_PATH);
-    await SqfLiteHelper.getDataBase(this.context!, daPath, result);
-  }
-
-  ///获取数据库路径
-  handleGetDatabasesPathCall(call: MethodCall, result: MethodResult) {
-    let appContext = this.context!.getApplicationContext();
-    let path: string = appContext.databaseDir;
-    result.success(path);
-  }
-
-  ///检查数据库是否存在
-  async handleDatabaseExistsCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let dbPath: string = call.argument(Constant.PARAM_PATH);
-    let isExist: boolean = await SqfLiteHelper.checkDatabaseExisted(dbPath);
-    result.success(isExist);
-  }
-
-  ///执行Sql
-  async handleExecuteCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-    let operation: MethodCallOperation = new MethodCallOperation(call, result);
-
-    Database.execute(operation, rdbStore);
-  }
-
-  ///插入数据
-  async handleInsertCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-
-    let sql: string = call.argument(Constant.PARAM_SQL);
-    let dataBaseId: number = call.argument(Constant.PARAM_ID);
-    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
-    let tableName: string = SqlHelper.getInsertSqlTableName(sql);
-
-    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
-    if(tableName.length > 0 && !tableExisted) {
-      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
-      return;
-    }
-
-    let operation: MethodCallOperation = new MethodCallOperation(call, result);
-    Database.insert(operation, rdbStore);
-  }
-
-  ///查询数据
-  async handleQueryCall(call: MethodCall, result: MethodResult): Promise<void> {
-    Log.i(TAG, "begin query data");
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-
-    let sql: string = call.argument(Constant.PARAM_SQL);
-    let dataBaseId: number = call.argument(Constant.PARAM_ID);
-    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
-    let tableName: string = SqlHelper.getQuerySqlTableName(sql);
-
-    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
-    if(tableName.length > 0 && !tableExisted) {
-      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
-      return;
-    }
-
-    let operation: MethodCallOperation = new MethodCallOperation(call, result);
-    Database.query(operation, rdbStore);
-  }
-
-  ///更新（包括删除）数据
-  async handleUpdateCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-
-    let sql: string = call.argument(Constant.PARAM_SQL);
-    let dataBaseId: number = call.argument(Constant.PARAM_ID);
-    let databaseName: string = SqfLiteHelper.dBIdList.get(dataBaseId) as string;
-    let tableName: string = SqlHelper.getUpdateSqlTableName(sql);
-
-    let tableExisted = await SqfLiteHelper.checkTable(databaseName, tableName);
-    if(tableName.length > 0 && !tableExisted) {
-      result.error(Constant.SQLITE_ERROR, 'no such table:' + tableName, '');
-      return;
-    }
-
-    let operation: MethodCallOperation = new MethodCallOperation(call, result);
-    Database.update(operation, rdbStore);
-  }
-
-  ///batch操作
-  async handleBatchCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-    Database.batch(call, result, rdbStore);
-  }
-
-  ///Options操作，设置LogLevel，仅限开发，已废弃
-  async handleOptionsCall(call: MethodCall, result: MethodResult): Promise<void> {
-    SqfLiteHelper.options(call, result);
-  }
-
-  ///设置debug模式，已废弃
-  async handleDebugModeCall(call: MethodCall, result: MethodResult): Promise<void> {
-    SqfLiteHelper.debugMode(call, result);
-  }
-
-  ///获取设备信息
-  async handleGetPlatformVersionCall(call: MethodCall, result: MethodResult): Promise<void> {
-    SqfLiteHelper.getPlatformVersion(call, result);
-  }
-
-  ///关闭数据库
-  async handleCloseDatabaseCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let rdbStore = SqfLiteHelper.getDatabaseOrError(call, result);
-    if (rdbStore == null) {
-      return;
-    }
-    SqfLiteHelper.closeDataBase(call, result);
-
-  }
-
-  ///删除数据库
-  async handleDeleteDatabaseCall(call: MethodCall, result: MethodResult): Promise<void> {
-    let dataBaseName: string = call.argument(Constant.PARAM_PATH);
-    let res = await SqfLiteHelper.deleteDataBase(this.context!, dataBaseName);
-    if (res) {
-      result.success(null);
-    }else {
-      result.error('-1', 'Delete database faile', '');
-    }
-  }
-
-  //----------end
 
   /// 获取数据库的路径
   getDatabasesPath(): string {
