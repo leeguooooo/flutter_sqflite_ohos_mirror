@@ -174,14 +174,24 @@ export class DatabaseHelper {
     let customDirPath = customDir.length > 0 ? customDir : undefined;
     let sdkApiVersion = deviceInfo.sdkApiVersion;
     let tokenizer = sdkApiVersion >= TOKENIZER_SUPPORT_API ? relationalStore.Tokenizer.ICU_TOKENIZER : undefined;
-    let config: relationalStore.StoreConfig = {
-      name: dbName, // 数据库文件名
-      securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
-      customDir: customDirPath,
-      tokenizer: tokenizer,
-      isReadOnly: isReadOnly
-    };
-    return config;
+    let config: relationalStore.StoreConfig | undefined = undefined;
+    if (sdkApiVersion >= TOKENIZER_SUPPORT_API) {
+      config = {
+        name: dbName, // 数据库文件名
+        securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
+        customDir: customDirPath,
+        tokenizer: tokenizer,
+        isReadOnly: isReadOnly
+      }
+    }else {
+      config = {
+        name: dbName, // 数据库文件名
+        securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
+        customDir: customDirPath,
+        isReadOnly: isReadOnly
+      }
+    }
+    return config!;
   }
 
   private static getDatabaseNameByDbPathDirList(dbPathDirList: string[]) : string {
