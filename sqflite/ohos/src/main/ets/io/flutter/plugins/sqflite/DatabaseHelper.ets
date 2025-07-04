@@ -24,9 +24,6 @@ import MethodCall from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodCall
 import fs from '@ohos.file.fs';
 import { HashMap } from '@kit.ArkTS';
 
-const TOKENIZER_SUPPORT_API = 17;
-const BEGIN_LOCATION = 6;
-
 export class DatabaseHelper {
   /// 已加载的数据库, 存储数据库名称与数据库实例
   public static dbMap: Map<string, relationalStore.RdbStore> = new Map<string, relationalStore.RdbStore>();
@@ -87,7 +84,7 @@ export class DatabaseHelper {
 
   /// 从已加载的列表里获取一个数据库
   public static getDatabaseOrError(call: MethodCall, result: MethodResult): relationalStore.RdbStore | null {
-    let dbId: number = call.argument("id");
+    let dbId: number = call.argument(Constant.PARAM_ID);
     let dbName: string | undefined = DatabaseHelper.dbIdMap.get(dbId);
     if (typeof dbName == undefined) {
       result.error('sqlite_error', "database_closed" + "" + dbId, null);
@@ -163,7 +160,7 @@ export class DatabaseHelper {
   private static createDatabaseConfig(dbNameList: string[], dbName: string, isReadOnly?: boolean): relationalStore.StoreConfig {
     //自定义数据库路径
     let customDir: string = '';
-    for (let index = BEGIN_LOCATION; index < dbNameList.length - 1; index++) {
+    for (let index = Constant.DB_PATH_PARSING_BEGIN_INDEX; index < dbNameList.length - 1; index++) {
       if (customDir.length > 0) {
         customDir = customDir + '/' + dbNameList[index];
       } else {
@@ -174,7 +171,7 @@ export class DatabaseHelper {
     let customDirPath = customDir.length > 0 ? customDir : undefined;
     let sdkApiVersion = deviceInfo.sdkApiVersion;
     let config: relationalStore.StoreConfig | undefined = undefined;
-    if (sdkApiVersion >= TOKENIZER_SUPPORT_API) {
+    if (sdkApiVersion >= Constant.API_17) {
       config = {
         name: dbName, // 数据库文件名
         securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
