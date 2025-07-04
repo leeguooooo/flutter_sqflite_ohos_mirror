@@ -13,10 +13,13 @@
 * limitations under the License.
 */
 
+import { Any } from '@ohos/flutter_ohos';
 import MethodCall from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodCall';
 import { MethodResult } from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodChannel';
 import { BaseOperation } from './BaseOperation';
 import { OperationResult } from './OperationResult';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { Constant } from '../OhosConstant';
 
 export class MethodCallOperation extends BaseOperation {
   public result: Result;
@@ -33,7 +36,17 @@ export class MethodCallOperation extends BaseOperation {
   }
 
   getArgument<T>(key: string): T {
-    return this.methodCall.argument(key);
+    let argument: Any = this.methodCall.argument(key);
+    let sdkApiVersion = deviceInfo.sdkApiVersion;
+    let isApproved = (key == Constant.PARAM_SQL_ARGUMENTS) && (argument instanceof Array) && (sdkApiVersion >= Constant.API_20);
+    if (isApproved) {
+      argument.forEach((value: Any, index: number) => {
+        if (typeof value == "bigint") {
+          argument.fill(value.toString(), index, index + 1);
+        }
+      })
+    }
+    return argument;
   }
 
   hasArgument(key: string): boolean {
