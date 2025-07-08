@@ -281,17 +281,17 @@ export class Database {
     return true;
   }
 
-  static cursorRowToList(cursor: relationalStore.ResultSet, length: number, valuesType: Array<string>): Array<Object> {
+  static cursorRowToList(cursor: relationalStore.ResultSet, length: number, valuesType: Array<string> | null): Array<Object> {
     let list = new Array<Object>();
 
     for(let i = 0; i < length; i++) {
-      let value: Object = Database.cursorValue(cursor, i, valuesType[i]);
+      let value: Object = Database.cursorValue(cursor, i, valuesType![i]);
       list.push(value);
     }
     return list;
   }
 
-  static cursorValue(cursor: relationalStore.ResultSet, index: number, valueType: Any): Any {
+  static cursorValue(cursor: relationalStore.ResultSet, index: number, valueType: Any | null): Any {
     let sdkApiVersion = deviceInfo.sdkApiVersion;
     if (sdkApiVersion >= Constant.API_20) {
       let value = cursor.getValueForFlutter(index);
