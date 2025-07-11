@@ -47,7 +47,7 @@ abstract class BaseSqlHandler implements ISqlHandler {
 /// 事务开始
 export class BeginImmediateHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_BEGIN_IMMEDIATE;
+    return sql.toUpperCase() === Constant.SQL_BEGIN_IMMEDIATE || sql.toUpperCase() === Constant.SQL_BEGIN_TRANSACTION;
   }
 
   execute(_sql: string, operation: Operation, db: relationalStore.RdbStore) {
@@ -63,7 +63,7 @@ export class BeginImmediateHandler extends BaseSqlHandler {
 /// 提交事务
 export class CommitHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_COMMIT;
+    return sql.toUpperCase() === Constant.SQL_COMMIT || sql.toUpperCase() === Constant.SQL_COMMIT_TRANSACTION;
   }
 
   execute(sql: string, operation: Operation, db: relationalStore.RdbStore) {
@@ -79,7 +79,7 @@ export class CommitHandler extends BaseSqlHandler {
 /// BEGIN EXCLUSIVE
 export class BeginExclusiveHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_BEGIN_EXCLUSIVE;
+    return sql.toUpperCase() === Constant.SQL_BEGIN_EXCLUSIVE || sql.toUpperCase() === Constant.SQL_ROLLBACK_TRANSACTION;
   }
   execute(_sql: string, operation: Operation, _db: relationalStore.RdbStore) {
     return true;
