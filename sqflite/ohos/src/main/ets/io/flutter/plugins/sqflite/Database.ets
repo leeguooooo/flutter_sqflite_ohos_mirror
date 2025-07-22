@@ -28,6 +28,7 @@ import { Any } from '@ohos/flutter_ohos';
 import { AttachHandler, BeginExclusiveHandler, BeginImmediateHandler, CommitHandler,
   DetachHandler,
   ISqlHandler } from './SqlHandler';
+import { deviceInfo } from '@kit.BasicServicesKit';
 
 
 type HandleCallback = (x: Object) => void;
@@ -68,7 +69,7 @@ export class Database {
   private static handleException(operation: Operation, err: BusinessError<void>) {
     let code = err.code;
     let message = err.message;
-    if (code == 801) {
+    if (code == Constant.RDB_ERROR_CODE_801) {
       message = message + " Database is readonly"
     }
     operation.error(Constant.SQLITE_ERROR, 'error code:' + code + '。' + message, '');
@@ -206,9 +207,9 @@ export class Database {
     let command: SqlCommand = operation.getSqlCommand();
     let sql: string = command.getSql();
 
-    if(sql == 'PRAGMA user_version') {
+    if(sql == Constant.SQL_PRAGMA_USER_VERSION) {
       let versionMap: Map<String, object> = new Map<String, object>();
-      versionMap.set(Constant.PARAM_COLUMNS, ['user_version']);
+      versionMap.set(Constant.PARAM_COLUMNS, [Constant.PARAM_USER_VERSION]);
       versionMap.set(Constant.PARAM_ROWS, [[db.version]]);
       operation.success(versionMap);
       return true;
@@ -244,6 +245,7 @@ export class Database {
     let results: Map<String, object> = new Map<String, Object>();
     let rows: Array<Array<Object>> = new Array<Array<Object>>();
     let columns: Array<string> | null = null;
+    let valuesType: Array<string> | null = null;
     let columnCount: number = 0;
 
     // resultSet是一个数据集合得游标，默认值想第-1个记录，有效的数据从0开始
@@ -252,16 +254,19 @@ export class Database {
         columnCount = resultSet.columnCount;
         columns = new Array<string>();
         rows = new Array<Array<Object>>();
-        let data: Record<string, ValueType> = resultSet.getRow() as Record<string, ValueType>;
+        valuesType = new Array<string>();
+        let row: Record<string, ValueType> = resultSet.getRow() as Record<string, ValueType>;
         for(let i = 0; i < columnCount; i++) {
           let columnName = resultSet.getColumnName(i);
           columns.push(columnName);
+          let valueType: string = typeof row[columnName];
+          valuesType.push(valueType);
         }
         results.set(Constant.PARAM_COLUMNS, columns);
         results.set(Constant.PARAM_ROWS, rows);
       }
 
-      let row = Database.cursorRowToList(resultSet, columnCount);
+      let row = Database.cursorRowToList(resultSet, columnCount, valuesType);
       rows.push(row);
       if(cursorPageSize != null) {
         if(rows.length >= cursorPageSize) {
@@ -276,17 +281,26 @@ export class Database {
     return true;
   }
 
-  static cursorRowToList(cursor: relationalStore.ResultSet, length: number): Array<Object> {
+  static cursorRowToList(cursor: relationalStore.ResultSet, length: number, valuesType: Array<string> | null): Array<Object> {
     let list = new Array<Object>();
 
     for(let i = 0; i < length; i++) {
-      let value: Object = Database.cursorValue(cursor, i);
+      let value: Object = Database.cursorValue(cursor, i, valuesType![i]);
       list.push(value);
     }
     return list;
   }
 
-  static cursorValue(cursor: relationalStore.ResultSet, index: number): Any {
+  static cursorValue(cursor: relationalStore.ResultSet, index: number, valueType: Any | null): Any {
+    if ('number' == valueType) {
+      let value = cursor.getString(index);
+      if(value){
+        let valueBig = BigInt(value);
+        if (valueBig > Number.MAX_SAFE_INTEGER || valueBig < Number.MIN_SAFE_INTEGER) {
+          return valueBig;
+        }
+      }
+    }
     return cursor.getValue(index);
   }
 
