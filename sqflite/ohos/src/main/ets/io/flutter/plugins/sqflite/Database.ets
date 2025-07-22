@@ -286,7 +286,16 @@ export class Database {
     return list;
   }
 
-  static cursorValue(cursor: relationalStore.ResultSet, index: number): Any {
+  static cursorValue(cursor: relationalStore.ResultSet, index: number, valueType: Any | null): Any {
+    if ('number' == valueType) {
+      let value = cursor.getString(index);
+      if(value){
+        let valueBig = BigInt(value);
+        if (valueBig > Number.MAX_SAFE_INTEGER || valueBig < Number.MIN_SAFE_INTEGER) {
+          return valueBig;
+        }
+      }
+    }
     return cursor.getValue(index);
   }
 
