@@ -87,6 +87,12 @@ export default class SqflitePlugin implements FlutterPlugin, MethodCallHandler {
       case Constant.METHOD_DELETE_DATABASE:
         this.handleDeleteDatabaseCall(call, result);
         break;
+      case Constant.METHOD_SET_ENCRYPT:
+        this.handleSetEncrypt(call, result);
+        break;
+      case Constant.METHOD_SET_DATABASE_PASSWORD:
+        this.handleSetDatabasePassword(call, result);
+        break;
       default:
         result.notImplemented();
         break;
@@ -198,5 +204,15 @@ export default class SqflitePlugin implements FlutterPlugin, MethodCallHandler {
     }else {
       result.error('-1', 'Delete database failed', '');
     }
+  }
+
+  ///设置数据库密码
+  async handleSetEncrypt(call: MethodCall, result: MethodResult): Promise<void> {
+    await DatabaseHelper.setEncrypt(this.context!, call, result);
+  }
+
+  ///设置数据库密码
+  async handleSetDatabasePassword(call: MethodCall, result: MethodResult): Promise<void> {
+    await DatabaseHelper.setDatabasePassword(this.context!, call, result);
   }
 }

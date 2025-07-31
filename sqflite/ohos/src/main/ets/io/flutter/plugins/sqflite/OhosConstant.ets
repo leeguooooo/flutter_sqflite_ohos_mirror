@@ -31,6 +31,8 @@ export class Constant {
   static METHOD_BATCH: string = "batch";
   static METHOD_DELETE_DATABASE: string = "deleteDatabase";
   static METHOD_DATABASE_EXISTS: string = "databaseExists";
+  static METHOD_SET_ENCRYPT: string = "setEncrypt";
+  static METHOD_SET_DATABASE_PASSWORD: string = "setDatabasePassword";
   // true when entering, false when leaving, null otherwise, should be named inTransactionChange instead
   static PARAM_IN_TRANSACTION_CHANGE: string = "inTransaction";
   // Set for calls within a transaction
@@ -79,6 +81,8 @@ export class Constant {
   static PARAM_LOG_LEVEL: string = "logLevel";// int
   static PARAM_THREAD_PRIORITY: string = "androidThreadPriority";// int
   static PARAM_THREAD_COUNT: string = "androidThreadCount";// int
+  static PARAM_ENCRYPT: string = "encrypt";// boolean
+  static PARAM_PASSWORD: string = "password";// string
 
   //debugMode
   static PARAM_CMD: string = "cmd";// debugMode cmd:get/set

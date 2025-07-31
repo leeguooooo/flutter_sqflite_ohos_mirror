@@ -64,7 +64,7 @@ dependencies:
   path: '>=1.8.0 <3.0.0'
   sqflite_common:
     git:
-      url: "https://gitcode.com/openharmony-sig/flutter_sqflite.git"
+      url: "https://gitcode.com/zsien/flutter_sqflite.git"
       path: "sqflite_common"
       ref: "br_v2.3.3+1_ohos"
     

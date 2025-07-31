@@ -22,7 +22,7 @@ import { Constant } from './OhosConstant';
 import deviceInfo from '@ohos.deviceInfo';
 import MethodCall from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodCall';
 import fs from '@ohos.file.fs';
-import { HashMap } from '@kit.ArkTS';
+import { HashMap, util } from '@kit.ArkTS';
 
 export class DatabaseHelper {
   /// 已加载的数据库, 存储数据库名称与数据库实例
@@ -31,6 +31,36 @@ export class DatabaseHelper {
   public static dbIdMap: HashMap<number, string> = new HashMap<number, string>();
   /// 当前数据库的id
   private static currentDbId: number = 0;
+  /// 是否加密
+  private static penddingEncrypt?: boolean = undefined;
+  /// 在调用 openDatabase 之前临时保存的数据库密码，用于初始化加密数据库
+  private static penddingPassword?: Uint8Array = undefined;
+
+  public static async setEncrypt(context: common.Context, call: MethodCall, result: MethodResult): Promise<void> {
+    let encrypt: boolean = call.argument(Constant.PARAM_ENCRYPT);
+    DatabaseHelper.penddingEncrypt = encrypt;
+    result.success(null);
+  }
+
+  public static async setDatabasePassword(context: common.Context, call: MethodCall, result: MethodResult): Promise<void> {
+    let str: string = call.argument(Constant.PARAM_PASSWORD);
+
+    let textEncoder = new util.TextEncoder();
+    let uint8 = textEncoder.encodeInto(str);
+
+    DatabaseHelper.penddingEncrypt = true;
+    DatabaseHelper.penddingPassword = uint8;
+    result.success(null);
+  }
+
+  private static clearEncrypt() {
+    DatabaseHelper.penddingEncrypt = undefined;
+
+    if (DatabaseHelper.penddingPassword != undefined) {
+      DatabaseHelper.penddingPassword.fill(0);
+      DatabaseHelper.penddingPassword = undefined;
+    }
+  }
 
   /// 打开一个数据库
   public static async openDatabase(context: common.Context, call: MethodCall, result: MethodResult): Promise<void> {
@@ -44,9 +74,21 @@ export class DatabaseHelper {
     if (isExisted && local != null) {
       // 从通过数据库名称从内存中获取数据库ID
       id = DatabaseHelper.getMemoryDatabaseIdByDatabaseName(dbName);
+      DatabaseHelper.clearEncrypt();
     }else {
       let readOnly:boolean = call.argument(Constant.PARAM_READ_ONLY) == undefined ? false : call.argument(Constant.PARAM_READ_ONLY);
       let config: relationalStore.StoreConfig = DatabaseHelper.createDatabaseConfig(dbPathDirList, dbName, readOnly);
+
+      if (DatabaseHelper.penddingEncrypt) {
+        config.encrypt = true;
+
+        if (DatabaseHelper.penddingPassword) {
+          let cryptoParam: relationalStore.CryptoParam = {
+            encryptionKey: DatabaseHelper.penddingPassword,
+          };
+          config.cryptoParam = cryptoParam;
+        }
+      }
       try {
         let rdbStore = await relationalStore.getRdbStore(context, config);
         DatabaseHelper.dbMap.set(dbName, rdbStore);
@@ -58,6 +100,8 @@ export class DatabaseHelper {
         let message = (err as BusinessError).message;
         result.error(Constant.SQLITE_ERROR, 'Error code: ' + code + 'error message: ' + message + '。', 'open database failed');
         return;
+      } finally {
+        DatabaseHelper.clearEncrypt();
       }
     }
     let map: Record<string, Object> = {
