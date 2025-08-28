@@ -159,6 +159,8 @@ Open  `entry/src/main/resources/base/element/string.json` and add the following 
 
 ## 5. Known Issues
 
+- [ ]  ohos query returns a large amount of data using taskPool, causing serialization failure in the returned results. : [issue#75](https://gitcode.com/openharmony-sig/flutter_sqflite/issues/75).
+
 ## 6. Others
 
 ## 7.**License**

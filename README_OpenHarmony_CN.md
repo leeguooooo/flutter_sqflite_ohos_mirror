@@ -157,6 +157,8 @@ flutter pub get
 
 ## 5. 遗留问题
 
+- [ ]  ohos 查询返回大量数据时因使用了 taskPool，会报错 返回结果序列化失败。 : [issue#75](https://gitcode.com/openharmony-sig/flutter_sqflite/issues/75)。
+
 ## 6. 其他
 
 ## 7. 开源协议
