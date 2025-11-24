@@ -180,17 +180,19 @@ export class DatabaseHelper {
     if (sdkApiVersion >= Constant.API_17) {
       config = {
         name: dbName, // 数据库文件名
-        securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
+        securityLevel: relationalStore.SecurityLevel.S4, // 数据库安全级别
         customDir: customDirPath,
         tokenizer: relationalStore.Tokenizer.ICU_TOKENIZER,
-        isReadOnly: isReadOnly
+        isReadOnly: isReadOnly,
+        encrypt: true
       }
     } else {
       config = {
         name: dbName, // 数据库文件名
-        securityLevel: relationalStore.SecurityLevel.S1, // 数据库安全级别
+        securityLevel: relationalStore.SecurityLevel.S4, // 数据库安全级别
         customDir: customDirPath,
-        isReadOnly: isReadOnly
+        isReadOnly: isReadOnly,
+        encrypt: true
       }
     }
     return config!;
