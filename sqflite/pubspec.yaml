@@ -40,8 +40,8 @@ flutter:
 dependencies:
   flutter:
     sdk: flutter
-  sqflite_android: ">=2.4.0-1 <4.0.0"
-  sqflite_darwin: ">=2.4.1 <4.0.0"
+  sqflite_android: ^2.4.0
+  sqflite_darwin: ^2.4.1+1
   path: ">=1.8.0 <3.0.0"
   sqflite_ohos:
     git:
