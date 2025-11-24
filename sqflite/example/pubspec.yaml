@@ -44,5 +44,8 @@ flutter:
 
 dependency_overrides:
   sqflite:
-    path: ../
+    git:
+      url: https://gitcode.com/Csy_GitCode/flutter_sqflite.git
+      path: ./sqflite
+      ref: br_v2.4.1_ohos
 
