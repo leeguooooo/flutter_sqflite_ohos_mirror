@@ -28,23 +28,21 @@ linter:
   rules:
     - always_declare_return_types
     - avoid_dynamic_calls
-    - avoid_empty_else
-    - avoid_relative_lib_imports
-    - avoid_shadowing_type_parameters
+    - avoid_null_checks_in_equality_operators
     - avoid_slow_async_io
     - avoid_types_as_parameter_names
     - await_only_futures
     - camel_case_extensions
     - camel_case_types
     - cancel_subscriptions
-    - curly_braces_in_flow_control_structures
+    - deprecated_member_use_from_same_package
     - directives_ordering
-    - empty_catches
-    - hash_and_equals
-    - collection_methods_unrelated_type
+    - implicit_reopen
+    - invalid_case_patterns
+    - library_names
     - no_adjacent_strings_in_list
-    - no_duplicate_case_values
-    - non_constant_identifier_names
+    - no_literal_bool_comparisons
+    - no_self_assignments
     - omit_local_variable_types
     - package_api_docs
     - package_prefixed_library_names
@@ -71,7 +69,7 @@ linter:
     - overridden_fields
     - package_names
     - prefer_const_constructors
-    - prefer_initializing_formals
+    - prefer_single_quotes
     - prefer_void_to_null
     #
     - annotate_overrides
@@ -105,4 +103,8 @@ linter:
     # - prefer_final_locals
     - sort_constructors_first
     - sort_unnamed_constructors_first
+    - test_types_in_equals
+    - throw_in_finally
+    - unawaited_futures
+    - unnecessary_statements
 

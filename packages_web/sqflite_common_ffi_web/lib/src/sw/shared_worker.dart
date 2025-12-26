@@ -51,9 +51,11 @@ void _handleMessageEvent(web.Event event) async {
           var key = data['key'] as String;
           var value = swGlobals[key];
           _log('$_shw $command $key: $value');
-          port.postMessage({
-            'result': {'key': key, 'value': value}
-          }.jsifyValueStrict());
+          port.postMessage(
+            {
+              'result': {'key': key, 'value': value},
+            }.jsifyValueStrict(),
+          );
         } else {
           _log('$_shw $command unknown');
           port.postMessage(null);
@@ -67,15 +69,18 @@ void _handleMessageEvent(web.Event event) async {
         if (ffiMethodCall != null) {
           // Fix data
           ffiMethodCall = FfiMethodCall(
-              ffiMethodCall.method, dataFromEncodable(ffiMethodCall.arguments));
+            ffiMethodCall.method,
+            dataFromEncodable(ffiMethodCall.arguments),
+          );
           // Init context on first call
           if (_swContext == null) {
             if (_debug) {
               _log('$_shw loading wasm');
             }
             _swContext = await sqfliteFfiWebLoadSqlite3Wasm(
-                _swOptions ?? SqfliteFfiWebOptions(),
-                fromWebWorker: true);
+              _swOptions ?? SqfliteFfiWebOptions(),
+              fromWebWorker: true,
+            );
             sqfliteFfiHandler = SqfliteFfiHandlerWeb(_swContext!);
           }
           void postResponse(FfiMethodResponse response) {
