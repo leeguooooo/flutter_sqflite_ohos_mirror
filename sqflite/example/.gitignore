@@ -13,9 +13,3 @@ sqflite_example.iml
 # local files
 .local/
 tmp/
-
-# no project files support
-/web/
-/macos/
-/ios/
-/android/

@@ -12,8 +12,6 @@ pubspec.lock
 /doc/api/
 
 # flutter root folder wrongly created
-/ios
-/android
 .symlinks
 
 # IDE
