@@ -1,0 +1,14 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "Please describe the basic information.",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@ohos/flutter_ohos": "har/flutter.har",
+    "sqflite_ohos": "file:../../ohos",
+    "integration_test": "file:../har/integration_test.har",
+    "sqflite": "file:../har/sqflite.har"
+  }
+}

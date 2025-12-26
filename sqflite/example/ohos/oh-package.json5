@@ -1,0 +1,22 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "example",
+  "version": "1.0.0",
+  "description": "Please describe the basic information.",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  },
+  "devDependencies": {
+    "@ohos/hypium": "1.0.6"
+  },
+  "overrides": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har",
+    "@ohos/flutter_module": "file:./entry",
+    "sqflite_ohos": "../../ohos",
+    "integration_test": "file:./har/integration_test.har",
+    "sqflite": "file:./har/sqflite.har"
+  }
+}
