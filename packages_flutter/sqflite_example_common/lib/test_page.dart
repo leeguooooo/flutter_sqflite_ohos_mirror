@@ -115,6 +115,7 @@ class _TestPageState extends State<TestPage> with Group {
     }
     for (var test in _tests) {
       var item = Item(test.name);
+      item.state = ItemState.running; // 明确设置初始状态
 
       late int position;
       setState(() {
@@ -123,12 +124,13 @@ class _TestPageState extends State<TestPage> with Group {
       });
       try {
         await test.fn();
-
-        item = Item(test.name)..state = ItemState.success;
+        // 修改现有对象的 state，而不是创建新对象
+        item.state = ItemState.success;
       } catch (e, st) {
         print(e);
         print(st);
-        item = Item(test.name)..state = ItemState.failure;
+        // 修改现有对象的 state，而不是创建新对象
+        item.state = ItemState.failure;
       }
 
       if (!mounted) {
@@ -136,6 +138,7 @@ class _TestPageState extends State<TestPage> with Group {
       }
 
       setState(() {
+        // 使用索引更新，确保 widget 能识别变化
         items[position] = item;
       });
     }
@@ -189,15 +192,18 @@ class _TestPageState extends State<TestPage> with Group {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(title: Text(widget.title), actions: <Widget>[
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: <Widget>[
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Run again',
             onPressed: _run,
           ),
-        ]),
-        body:
-            ListView.builder(itemBuilder: _itemBuilder, itemCount: _itemCount));
+        ],
+      ),
+      body: ListView.builder(itemBuilder: _itemBuilder, itemCount: _itemCount),
+    );
   }
 
   Widget _itemBuilder(BuildContext context, int index) {
