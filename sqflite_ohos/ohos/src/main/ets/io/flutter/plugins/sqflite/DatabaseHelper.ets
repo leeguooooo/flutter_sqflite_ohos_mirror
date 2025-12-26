@@ -156,6 +156,34 @@ export class DatabaseHelper {
     result.success(null);
   }
 
+
+  /// 获取调试信息
+    public static async getDebugInfo(call: MethodCall, result: MethodResult): Promise<void> {
+      let cmd: string | undefined = call.argument(Constant.PARAM_CMD);
+      let map: Record<string, Object> = {};
+
+      // Get database info
+      if (Constant.CMD_GET === cmd) {
+        // 可以添加 logLevel 信息，但目前 sqflite_ohos 没有实现 logLevel
+        // if (logLevel > LogLevel.none) {
+        //   map[Constant.PARAM_LOG_LEVEL] = logLevel;
+        // }
+        if (DatabaseHelper.dbIdMap.length > 0) {
+          let databasesInfo: Record<string, Object> = {};
+          DatabaseHelper.dbIdMap.forEach((dbName: string, dbId: number) => {
+            let info: Record<string, Object> = {};
+            // 这里可以添加数据库路径信息，但目前 dbMap 中只有 dbName
+            // 可以通过其他方式获取路径，或者暂时只返回基本信息
+            // info[Constant.PARAM_PATH] = dbPath;
+            // info[Constant.PARAM_SINGLE_INSTANCE] = singleInstance;
+            databasesInfo[dbId.toString()] = info;
+          });
+          map["databases"] = databasesInfo;
+        }
+      }
+      result.success(map);
+    }
+
   /// 设置debug模式，查看SQL查询，已弃用
   public static async debugMode(call: MethodCall, result: MethodResult): Promise<void> {
     let on: boolean = call.args;

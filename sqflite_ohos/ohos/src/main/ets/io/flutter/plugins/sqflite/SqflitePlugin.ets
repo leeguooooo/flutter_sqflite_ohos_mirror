@@ -47,50 +47,58 @@ export default class SqflitePlugin implements FlutterPlugin, MethodCallHandler {
   }
 
   onMethodCall(call: MethodCall, result: MethodResult): void {
-    switch (call.method) {
-      case Constant.METHOD_OPEN_DATABASE:
-        this.handleOpenDatabaseCall(call, result);
-        break;
-      case Constant.METHOD_GET_DATABASES_PATH:
-        this.handleGetDatabasesPathCall(call, result);
-        break;
-      case Constant.METHOD_DATABASE_EXISTS:
-        this.handleDatabaseExistsCall(call, result);
-        break;
-      case Constant.METHOD_EXECUTE:
-        this.handleExecuteCall(call, result);
-        break;
-      case Constant.METHOD_INSERT:
-        this.handleInsertCall(call, result);
-        break;
-      case Constant.METHOD_QUERY:
-        this.handleQueryCall(call, result);
-        break;
-      case Constant.METHOD_UPDATE:
-        this.handleUpdateCall(call, result);
-        break;
-      case Constant.METHOD_BATCH:
-        this.handleBatchCall(call, result);
-        break;
-      case Constant.METHOD_OPTIONS:
-        this.handleOptionsCall(call, result);
-        break;
-      case Constant.METHOD_DEBUG_MODE:
-        this.handleDebugModeCall(call, result);
-        break;
-      case Constant.METHOD_GET_PLATFORM_VERSION:
-        this.handleGetPlatformVersionCall(call, result);
-        break;
-      case Constant.METHOD_CLOSE_DATABASE:
-        this.handleCloseDatabaseCall(call, result);
-        break;
-      case Constant.METHOD_DELETE_DATABASE:
-        this.handleDeleteDatabaseCall(call, result);
-        break;
-      default:
-        result.notImplemented();
-        break;
+      switch (call.method) {
+        case Constant.METHOD_OPEN_DATABASE:
+          this.handleOpenDatabaseCall(call, result);
+          break;
+        case Constant.METHOD_GET_DATABASES_PATH:
+          this.handleGetDatabasesPathCall(call, result);
+          break;
+        case Constant.METHOD_DATABASE_EXISTS:
+          this.handleDatabaseExistsCall(call, result);
+          break;
+        case Constant.METHOD_EXECUTE:
+          this.handleExecuteCall(call, result);
+          break;
+        case Constant.METHOD_INSERT:
+          this.handleInsertCall(call, result);
+          break;
+        case Constant.METHOD_QUERY:
+          this.handleQueryCall(call, result);
+          break;
+        case Constant.METHOD_UPDATE:
+          this.handleUpdateCall(call, result);
+          break;
+        case Constant.METHOD_BATCH:
+          this.handleBatchCall(call, result);
+          break;
+        case Constant.METHOD_OPTIONS:
+          this.handleOptionsCall(call, result);
+          break;
+        case Constant.METHOD_DEBUG:  // 添加这个 case
+          this.handleDebugCall(call, result);
+          break;
+        case Constant.METHOD_DEBUG_MODE:
+          this.handleDebugModeCall(call, result);
+          break;
+        case Constant.METHOD_GET_PLATFORM_VERSION:
+          this.handleGetPlatformVersionCall(call, result);
+          break;
+        case Constant.METHOD_CLOSE_DATABASE:
+          this.handleCloseDatabaseCall(call, result);
+          break;
+        case Constant.METHOD_DELETE_DATABASE:
+          this.handleDeleteDatabaseCall(call, result);
+          break;
+        default:
+          result.notImplemented();
+          break;
+      }
     }
+
+/// 处理debug调用
+  async handleDebugCall(call: MethodCall, result: MethodResult): Promise<void> {
+    DatabaseHelper.getDebugInfo(call, result);
   }
 
   ///打开数据库
