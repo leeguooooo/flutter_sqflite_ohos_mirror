@@ -1,6 +1,23 @@
-## 2.3.4
+## 2.4.0+1
+
+* Requires dart 3.10
+* `sqflite3: >=3.0.0`
+* Support build hooks and remove bundled dll
+
+## 2.3.6+1
+
+* Bundle Windows sqlite3.dll 3.50.1
+* `sqflite3: >=2.9.3` 
+
+## 2.3.5
+
+* Requires dart 3.7
+
+## 2.3.4+4
 
 * Improve sqlite3.dll finder on windows
+* Fix conditional import for web support
+* Fix dev archive deps to 4.0.0
  
 ## 2.3.3+2
 
