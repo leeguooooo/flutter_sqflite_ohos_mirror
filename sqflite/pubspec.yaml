@@ -29,19 +29,22 @@ flutter:
   plugin:
     platforms:
       android:
-        default_package: sqflite_android
+        package: com.tekartik.sqflite
+        pluginClass: SqflitePlugin
       ios:
-        default_package: sqflite_darwin
+        pluginClass: SqflitePlugin
+        sharedDarwinSource: true
       macos:
-        default_package: sqflite_darwin
+        pluginClass: SqflitePlugin
+        sharedDarwinSource: true
       ohos:
-        default_package: sqflite_ohos
+        package: io.flutter.plugins.sqflite
+        pluginClass: SqflitePlugin
+#        dartPluginClass: SqfliteOhos
 
 dependencies:
   flutter:
     sdk: flutter
-  sqflite_android: ">=2.4.0-1 <4.0.0"
-  sqflite_darwin: ">=2.4.1 <4.0.0"
   sqflite_platform_interface: ">=2.4.0-0 <4.0.0"
   sqflite_common: ">=2.5.0-1 <4.0.0"
   path: ">=1.8.0 <3.0.0"
