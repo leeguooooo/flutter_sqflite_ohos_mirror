@@ -60,7 +60,19 @@ class _PlatformHandlerIo extends PlatformHandler {
   Future<bool> pathExists(String path) async {
     // ignore: avoid_slow_async_io
     if (defaultTargetPlatform == TargetPlatform.ohos) {
-      return SqfliteHelper().pathExist(path);
+      try {
+        final exists = await File(path).exists();
+        return exists;
+      } catch (e) {
+        print('pathExists File.exists failed: $e');
+        try {
+          final exists = await SqfliteHelper().pathExist(path);
+          return exists;
+        } catch (e2) {
+          print('pathExists SqfliteHelper failed: $e2');
+          return false;
+        }
+      }
     }
     return File(path).exists();
   }

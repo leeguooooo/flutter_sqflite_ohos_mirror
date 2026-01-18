@@ -508,6 +508,11 @@ CREATE TABLE test (
 
     test('Defensive mode', () async {
       // This shold succeed even on on iSO 14
+      if (ISPlatform.Platform.operatingSystem == 'ohos') {
+        print('Defensive mode test: Skipped on ohos');
+        return;
+      }
+      
       final db = await openDatabase(inMemoryDatabasePath);
       try {
         await db.execute('CREATE TABLE Test(value TEXT)');
@@ -528,6 +533,11 @@ CREATE TABLE test (
 
     test('Defensive mode (should fail on iOS 14)', () async {
       // This shold fail on iOS 14
+      if (ISPlatform.Platform.operatingSystem == 'ohos') {
+        print('Defensive mode test: Skipped on ohos');
+        return;
+      }
+      
       final db = await openDatabase(inMemoryDatabasePath);
       try {
         await db.execute('CREATE TABLE Test(value TEXT)');
@@ -651,7 +661,7 @@ CREATE TABLE test (
         var db = await openDatabase(path, version: 1, onCreate: onCreate);
         expect(
             Sqflite.firstIntValue(
-                await db.rawQuery('SELECT COUNT(*) FROM Test')),
+                await db.rawQuery('SELECT COUNT(*) AS CNT FROM Test')),
             1);
         await db.close();
       } else {

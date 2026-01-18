@@ -150,10 +150,15 @@ class _ManualTestPageState extends State<ManualTestPage> {
       SqfMenuItem('Get info', () async {
         final factory = databaseFactory as impl.SqfliteDatabaseFactoryMixin;
         try {
-          final info = await Future.any([
-            factory.getDebugInfo(),
-            Future.delayed(Duration(seconds: 5), () => throw Exception('Operation timed out'))
-          ]).timeout(Duration(seconds: 5));
+          if (ISPlatform.Platform.operatingSystem == 'ohos') {
+            print('Debug info not supported on ohos');
+          } else {
+            final info = await Future.any([
+              factory.getDebugInfo(),
+              Future.delayed(Duration(seconds: 5), () => throw Exception('Operation timed out'))
+            ]).timeout(Duration(seconds: 5));
+            print('Debug info: $info');
+          }
         } on Exception catch (e) {
           print('Error: ${e}');
         }
@@ -197,18 +202,47 @@ class _ManualTestPageState extends State<ManualTestPage> {
     try {
       var blob =
           Uint8List.fromList(List.generate(size, (index) => index % 256));
-      var id = await db.insert('Test', {'value': blob});
+      if (size >= 15000000) {
+        bool ok = false;
+        try {
+          var id = await db.insert('Test', {'value': blob}).timeout(Duration(seconds: 5));
+          /// Get the value field from a given id
+          Future<Uint8List> getValue(int id) async {
+            return ((await db.query('Test', where: 'id = $id')).first)['value']
+                as Uint8List;
+          }
+          
+          ok = (await getValue(id).timeout(Duration(seconds: 5))).length == blob.length;
+        } on TimeoutException catch (e) {
+          print('Large BLOB ($size bytes) timed out: $e');
+          ok = false;
+        } catch (e) {
+          print('Large BLOB ($size bytes) failed: $e');
+          ok = false;
+        }
+        
+        // Show result in SnackBar
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        }
+        if (!ok) {
+          throw Exception('Large BLOB ($size bytes) test failed or not recommended');
+        }
+      } else {
+        var id = await db.insert('Test', {'value': blob});
 
-      /// Get the value field from a given id
-      Future<Uint8List> getValue(int id) async {
-        return ((await db.query('Test', where: 'id = $id')).first)['value']
-            as Uint8List;
-      }
+        /// Get the value field from a given id
+        Future<Uint8List> getValue(int id) async {
+          return ((await db.query('Test', where: 'id = $id')).first)['value']
+              as Uint8List;
+        }
 
-      var ok = (await getValue(id)).length == blob.length;
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        var ok = (await getValue(id)).length == blob.length;
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        }
       }
     } finally {
       await db.close();
@@ -224,13 +258,17 @@ class _ManualTestPageState extends State<ManualTestPage> {
                 final stopwatch = Stopwatch()..start();
                 final future = (item as SqfMenuItem).run();
                 setState(() {});
-                await future;
-                // always add a small delay
-                final elapsed = stopwatch.elapsedMilliseconds;
-                if (elapsed < 300) {
-                  await sleep(300 - elapsed);
+                try {
+                  await future;
+                } catch (e) {
+                  print('Test failed: $e');
+                } finally {
+                  final elapsed = stopwatch.elapsedMilliseconds;
+                  if (elapsed < 300) {
+                    await sleep(300 - elapsed);
+                  }
+                  setState(() {});
                 }
-                setState(() {});
               },
               summary: item.summary,
             ))
