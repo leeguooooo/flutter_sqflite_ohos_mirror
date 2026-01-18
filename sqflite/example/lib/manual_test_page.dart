@@ -210,6 +210,19 @@ class _ManualTestPageState extends State<ManualTestPage> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('$size: $ok')));
       }
+    } catch (e) {
+      print('testBigBlog error:$e');
+      // 周一验证
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(
+              content: Text('❌ $size 失败: $e'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
+            ));
+      // ScaffoldMessenger.of(context)
+      //       .showSnackBar(SnackBar(content: Text('$size: $ok')));
+      }
     } finally {
       await db.close();
     }
