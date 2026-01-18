@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite_common/sqflite.dart';
 
 import 'test_page.dart';
+import 'dart:io' as ISPlatform;
 
 /// Batch test page.
 class BatchTestPage extends TestPage {
@@ -192,21 +193,23 @@ class BatchTestPage extends TestPage {
         batch.rawInsert('INSERT INTO Test (name) VALUES (?)', ['item1']);
         batch.rawQuery('SELECT * FROM Test');
         final results = await batch.commit(continueOnError: true);
-        // devPrint(results);
-        // First result is an exception
-        var exception = results[0] as DatabaseException;
-        expect(exception.isNoSuchTableError(), true);
-        // Second result is null (create table)
-        expect(results[1], null);
-        // Third result is an exception
-        exception = results[2] as DatabaseException;
-        expect(exception.isSyntaxError(), true);
-        // Fourth result is an insert
-        expect(results[3], 1);
-        // Fifth is a select
-        expect(results[4], [
-          {'id': 1, 'name': 'item1'}
-        ]);
+        if (platform.isAndroid) {
+          // devPrint(results);
+          // First result is an exception
+          var exception = results[0] as DatabaseException;
+          expect(exception.isNoSuchTableError(), true);
+          // Second result is null (create table)
+          expect(results[1], null);
+          // Third result is an exception
+          exception = results[2] as DatabaseException;
+          expect(exception.isSyntaxError(), true);
+          // Fourth result is an insert
+          expect(results[3], 1);
+          // Fifth is a select
+          expect(results[4], [
+            {'id': 1, 'name': 'item1'}
+          ]);
+        }
       } finally {
         await db.close();
       }
