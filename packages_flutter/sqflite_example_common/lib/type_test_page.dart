@@ -227,9 +227,6 @@ class TypeTestPage extends TestPage {
           await insertValue(DateTime.fromMillisecondsSinceEpoch(1234567890));
         } on ArgumentError catch (_) {
           failed = true;
-        } on UnsupportedError catch (_) {
-          // this happens on the web
-          failed = true;
         }
         expect(failed, true);
       } finally {

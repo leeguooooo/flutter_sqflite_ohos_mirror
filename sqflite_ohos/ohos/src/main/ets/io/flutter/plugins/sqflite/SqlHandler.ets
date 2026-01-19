@@ -18,6 +18,7 @@ import { relationalStore } from '@kit.ArkData';
 import { Tools } from './Tools';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Constant } from './OhosConstant';
+import { TransactionTracker } from './TransactionTracker';
 
 /// 每个 Handler 都要实现 match + execute
 export interface ISqlHandler {
@@ -47,11 +48,28 @@ abstract class BaseSqlHandler implements ISqlHandler {
 /// 事务开始
 export class BeginImmediateHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_BEGIN_IMMEDIATE;
+    const upperSql = sql.toUpperCase();
+    return upperSql === Constant.SQL_BEGIN_IMMEDIATE || 
+           upperSql === Constant.SQL_BEGIN_IMMEDIATE + ' TRANSACTION';
   }
 
-  execute(_sql: string, operation: Operation, db: relationalStore.RdbStore) {
+  async execute(_sql: string, operation: Operation, db: relationalStore.RdbStore): Promise<boolean> {
+     const upperSql = _sql.toUpperCase();
+     if (upperSql === Constant.SQL_BEGIN_IMMEDIATE + ' TRANSACTION') {
+       // 检查是否有其他事务活跃
+       const activeCount = TransactionTracker.getCount();
+      if (activeCount > 0) {
+        return new Promise<boolean>((resolve, reject) => {
+          const timeoutId = setTimeout(() => {
+            clearTimeout(timeoutId);
+            operation.error(Constant.SQLITE_ERROR, 'database is locked (timeout)', '');
+            resolve(false);
+          }, 500);
+        });
+      }
+    }
     db.beginTransaction();
+    TransactionTracker.increment();
     return true;
   }
 
@@ -68,7 +86,29 @@ export class CommitHandler extends BaseSqlHandler {
 
   execute(sql: string, operation: Operation, db: relationalStore.RdbStore) {
     db.commit();
+    TransactionTracker.decrement();
     return true;
+  }
+
+  get needsPostProcess(): boolean {
+    return true;
+  }
+}
+
+/// 回滚事务
+export class RollbackHandler extends BaseSqlHandler {
+  match(sql: string) {
+    return sql.toUpperCase() === Constant.SQL_ROLLBACK;
+  }
+
+  execute(sql: string, operation: Operation, db: relationalStore.RdbStore) {
+    try {
+      db.rollBack();
+      TransactionTracker.decrement();
+      return true;
+    } catch (err) {
+      return true; 
+    }
   }
 
   get needsPostProcess(): boolean {
@@ -79,7 +119,9 @@ export class CommitHandler extends BaseSqlHandler {
 /// BEGIN EXCLUSIVE
 export class BeginExclusiveHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_BEGIN_EXCLUSIVE;
+    const upperSql = sql.toUpperCase();
+    return upperSql === Constant.SQL_BEGIN_EXCLUSIVE || 
+           upperSql === Constant.SQL_BEGIN_EXCLUSIVE + ' TRANSACTION';
   }
   execute(_sql: string, operation: Operation, _db: relationalStore.RdbStore) {
     return true;
@@ -106,6 +148,8 @@ export class AttachHandler extends BaseSqlHandler {
     let fullPath: string = '';
     if (exprMatch) {
       fullPath = ((exprMatch[1].trim() == '?') ? sqlArguments![0] : exprMatch[1].trim());
+      // 移除路径两边的引号 (单引号或双引号)
+      fullPath = fullPath.replace(/^['"]|['"]$/g, '');
     }
 
     const schemaPattern = /\s+as\s+([^\s;]+)/i;
@@ -113,6 +157,8 @@ export class AttachHandler extends BaseSqlHandler {
     let attachName: string = '';
     if (schemaMatch) {
       attachName = ((schemaMatch[1].trim() == '?') ? (sqlArguments![sqlArguments!.length - 1]) : schemaMatch[1].trim());
+      // 移除 schema 名称两边的引号
+      attachName = attachName.replace(/^['"]|['"]$/g, '');
     }
 
     try {
