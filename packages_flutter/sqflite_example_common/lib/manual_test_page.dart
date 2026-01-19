@@ -8,11 +8,13 @@ import 'package:sqflite_common/src/factory_mixin.dart' as impl;
 import 'package:sqflite_common/utils/utils.dart';
 import 'package:sqflite_example_common/src/item_widget.dart';
 import 'package:sqflite_example_common/utils.dart';
+import 'dart:io' as ISPlatform;
 
 // ignore_for_file: avoid_print
 
 import 'model/item.dart';
 import 'src/common_import.dart';
+import 'test_page.dart';
 
 /// Manual test page.
 class ManualTestPage extends StatefulWidget {
@@ -146,10 +148,21 @@ class _ManualTestPageState extends State<ManualTestPage> {
       }, summary: 'Verbose logs, for debugging'),
       SqfMenuItem('Get info', () async {
         final factory = databaseFactory as impl.SqfliteDatabaseFactoryMixin;
-        final info = await factory.getDebugInfo();
-        print(info.toString());
+        try {
+          if (ISPlatform.Platform.operatingSystem == 'ohos') {
+            print('Debug info not supported on ohos');
+          } else {
+            final info = await Future.any([
+              factory.getDebugInfo(),
+              Future.delayed(Duration(seconds: 5), () => throw Exception('Operation timed out'))
+            ]).timeout(Duration(seconds: 5));
+            print('Debug info: $info');
+          }
+        } on Exception catch (e) {
+          print('Error: ${e}');
+        }
       }, summary: 'Implementation info (dev only)'),
-      SqfMenuItem('Increment version', () async {
+      SqfMenuItem('Incinforement version', () async {
         print(await _incrementVersion());
       }, summary: 'Implementation info (dev only)'),
       SqfMenuItem('Multiple db', () async {
@@ -164,28 +177,71 @@ class _ManualTestPageState extends State<ManualTestPage> {
     ];
   }
 
+    Future<Database> initDatabase() async {
+    if (ISPlatform.Platform.operatingSystem == 'ohos') {
+      final path = await initDeleteDb('big_blob.db');
+      var db = await openDatabase(path, version: 1,
+          onCreate: (Database db, int version) async {
+        await db
+            .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
+      });
+      return db;
+    } else {
+      var db = await openDatabase(inMemoryDatabasePath, version: 1,
+          onCreate: (Database db, int version) async {
+        await db
+            .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
+      });
+      return db;
+    }
+  }
+
   Future<void> testBigBlog(int size) async {
-    // await Sqflite.devSetDebugModeOn(true);
-    var db = await openDatabase(inMemoryDatabasePath, version: 1,
-        onCreate: (Database db, int version) async {
-      await db
-          .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
-    });
+    var db = await initDatabase();
     try {
       var blob =
           Uint8List.fromList(List.generate(size, (index) => index % 256));
-      var id = await db.insert('Test', {'value': blob});
+      if (size >= 15000000) {
+        bool ok = false;
+        try {
+          var id = await db.insert('Test', {'value': blob}).timeout(Duration(seconds: 5));
+          /// Get the value field from a given id
+          Future<Uint8List> getValue(int id) async {
+            return ((await db.query('Test', where: 'id = $id')).first)['value']
+                as Uint8List;
+          }
+          
+          ok = (await getValue(id).timeout(Duration(seconds: 5))).length == blob.length;
+        } on TimeoutException catch (e) {
+          print('Large BLOB ($size bytes) timed out: $e');
+          ok = false;
+        } catch (e) {
+          print('Large BLOB ($size bytes) failed: $e');
+          ok = false;
+        }
+        
+        // Show result in SnackBar
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        }
+        if (!ok) {
+          throw Exception('Large BLOB ($size bytes) test failed or not recommended');
+        }
+      } else {
+        var id = await db.insert('Test', {'value': blob});
 
-      /// Get the value field from a given id
-      Future<Uint8List> getValue(int id) async {
-        return ((await db.query('Test', where: 'id = $id')).first)['value']
-            as Uint8List;
-      }
+        /// Get the value field from a given id
+        Future<Uint8List> getValue(int id) async {
+          return ((await db.query('Test', where: 'id = $id')).first)['value']
+              as Uint8List;
+        }
 
-      var ok = (await getValue(id)).length == blob.length;
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        var ok = (await getValue(id)).length == blob.length;
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$size: $ok')));
+        }
       }
     } finally {
       await db.close();
@@ -201,13 +257,17 @@ class _ManualTestPageState extends State<ManualTestPage> {
                 final stopwatch = Stopwatch()..start();
                 final future = (item as SqfMenuItem).run();
                 setState(() {});
-                await future;
-                // always add a small delay
-                final elapsed = stopwatch.elapsedMilliseconds;
-                if (elapsed < 300) {
-                  await sleep(300 - elapsed);
+                try {
+                  await future;
+                } catch (e) {
+                  print('Test failed: $e');
+                } finally {
+                  final elapsed = stopwatch.elapsedMilliseconds;
+                  if (elapsed < 300) {
+                    await sleep(300 - elapsed);
+                  }
+                  setState(() {});
                 }
-                setState(() {});
               },
               summary: item.summary,
             ))
@@ -348,6 +408,9 @@ class _SimpleDbTestPageState extends State<SimpleDbTestPage> {
                 'Delete database',
                 () async {
                   await databaseFactory.deleteDatabase(widget.dbName);
+                  if (ISPlatform.Platform.operatingSystem == 'ohos') {
+                    await _closeDatabase();
+                  }
                 },
               ),
             ];
