@@ -8,11 +8,13 @@ import 'package:sqflite_common/src/factory_mixin.dart' as impl;
 import 'package:sqflite_common/utils/utils.dart';
 import 'package:sqflite_example_common/src/item_widget.dart';
 import 'package:sqflite_example_common/utils.dart';
+import 'dart:io' as ISPlatform;
 
 // ignore_for_file: avoid_print
 
 import 'model/item.dart';
 import 'src/common_import.dart';
+import 'test_page.dart';
 
 /// Manual test page.
 class ManualTestPage extends StatefulWidget {
@@ -146,10 +148,17 @@ class _ManualTestPageState extends State<ManualTestPage> {
       }, summary: 'Verbose logs, for debugging'),
       SqfMenuItem('Get info', () async {
         final factory = databaseFactory as impl.SqfliteDatabaseFactoryMixin;
-        final info = await factory.getDebugInfo();
-        print(info.toString());
+        try {
+          final info = await Future.any([
+            factory.getDebugInfo(),
+            Future.delayed(Duration(seconds: 5), () => throw Exception('Operation timed out'))
+          ]).timeout(Duration(seconds: 5));
+          print(info.toString());
+        } on Exception catch (e) {
+          print('Error: ${e}');
+        }
       }, summary: 'Implementation info (dev only)'),
-      SqfMenuItem('Increment version', () async {
+      SqfMenuItem('Incinforement version', () async {
         print(await _incrementVersion());
       }, summary: 'Implementation info (dev only)'),
       SqfMenuItem('Multiple db', () async {
@@ -164,13 +173,28 @@ class _ManualTestPageState extends State<ManualTestPage> {
     ];
   }
 
+    Future<Database> initDatabase() async {
+    if (ISPlatform.Platform.operatingSystem == 'ohos') {
+      final path = await initDeleteDb('big_blob.db');
+      var db = await openDatabase(path, version: 1,
+          onCreate: (Database db, int version) async {
+        await db
+            .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
+      });
+      return db;
+    } else {
+      var db = await openDatabase(inMemoryDatabasePath, version: 1,
+          onCreate: (Database db, int version) async {
+        await db
+            .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
+      });
+      return db;
+    }
+  }
+
   Future<void> testBigBlog(int size) async {
     // await Sqflite.devSetDebugModeOn(true);
-    var db = await openDatabase(inMemoryDatabasePath, version: 1,
-        onCreate: (Database db, int version) async {
-      await db
-          .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value BLOB)');
-    });
+    var db = await initDatabase();
     try {
       var blob =
           Uint8List.fromList(List.generate(size, (index) => index % 256));
@@ -186,6 +210,19 @@ class _ManualTestPageState extends State<ManualTestPage> {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('$size: $ok')));
+      }
+    } catch (e) {
+      print('testBigBlog error:$e');
+      // 周一验证，看看能不能捕获到异常，有异常问ai看怎么修复
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(
+              content: Text('❌ $size 失败: $e'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
+            ));
+      // ScaffoldMessenger.of(context)
+      //       .showSnackBar(SnackBar(content: Text('$size: $ok')));
       }
     } finally {
       await db.close();
@@ -348,6 +385,9 @@ class _SimpleDbTestPageState extends State<SimpleDbTestPage> {
                 'Delete database',
                 () async {
                   await databaseFactory.deleteDatabase(widget.dbName);
+                  if (ISPlatform.Platform.operatingSystem == 'ohos') {
+                    await _closeDatabase();
+                  }
                 },
               ),
             ];

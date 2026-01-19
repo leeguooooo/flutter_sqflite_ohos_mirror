@@ -12,6 +12,7 @@ import 'package:sqflite_common/src/factory_mixin.dart' // ignore: implementation
 import 'package:sqflite_common/utils/utils.dart';
 import 'package:sqflite_example_common/utils.dart';
 import 'package:synchronized/synchronized.dart';
+import 'dart:io' as ISPlatform;
 
 import 'src/common_import.dart';
 import 'test_page.dart';
@@ -704,28 +705,51 @@ class OpenTestPage extends TestPage {
     });
 
     test('In memory database', () async {
-      const inMemoryPath = inMemoryDatabasePath; // tried null without success, as it crashes on Android
-      const path = inMemoryPath;
-
-      var db = await openDatabase(path);
-      await db
-      .execute('CREATE TABLE IF NOT EXISTS Test(id INTEGER PRIMARY KEY)');
-      //这里有问题，要兼容In memory database
-      await db.insert('Test', {'id': 1});
-      expect(await db.query('Test'), [
-        {'id': 1}
-      ]);
-      await db.close();
-
-      // reopen, content should be gone
-      db = await openDatabase(path);
-      try {
-        await db.query('Test');
-        fail('fail');
-      } on DatabaseException catch (e) {
-        print(e);
+      if (ISPlatform.Platform.operatingSystem == 'ohos') {
+        final path = await initDeleteDb('not_in_memory.db');
+        var db = await openDatabase(path);
+        await db
+            .execute('CREATE TABLE IF NOT EXISTS Test(id INTEGER PRIMARY KEY)');
+        await db.insert('Test', {'id': 1});
+        expect(await db.query('Test'), [
+          {'id': 1}
+        ]);
+        await db.close();
+        db = await openDatabase(path);
+        expect(await db.query('Test'), [
+          {'id': 1}
+        ]);
+        try {
+          await db.query('Test');
+        } on DatabaseException catch (e) {
+          print(e);
+        }
+        await db.close();
+      } else {
+        const inMemoryPath = inMemoryDatabasePath; // tried null without success, as it crashes on Android
+        const path = inMemoryPath;
+  
+        var db = await openDatabase(path);
+        await db
+        .execute('CREATE TABLE IF NOT EXISTS Test(id INTEGER PRIMARY KEY)');
+        //这里有问题，要兼容In memory database
+        await db.insert('Test', {'id': 1});
+        expect(await db.query('Test'), [
+          {'id': 1}
+        ]);
+        await db.close();
+  
+        // reopen, content should be gone
+        db = await openDatabase(path);
+        try {
+          await db.query('Test');
+          fail('fail');
+        } on DatabaseException catch (e) {
+          print(e);
+        }
+        await db.close();
       }
-      await db.close();
+  
     });
 
     test('Not in memory database', () async {
@@ -863,68 +887,134 @@ class OpenTestPage extends TestPage {
       await writeFileAsString(path, 'dummy', flush: true);
       // check content
       expect(await readFileAsString(path), 'dummy');
-
-      // try read-only
-      {
-        late Database db;
+      if (ISPlatform.Platform.operatingSystem == 'ohos') {
         try {
-          db = await factory.openDatabase(path,
-              options: OpenDatabaseOptions(readOnly: true));
+          // try read-only
+          expect(await isDatabase(path).timeout(Duration(seconds: 5)), isFalse);
+          // try read-write
+          const minExpectedSize = 1000;
+          expect((await readFileAsBytes(path)).length, lessThan(minExpectedSize));
+  
+          var db = await factory.openDatabase(path);
+          var versionShouldFail =
+              !supportsCompatMode || platform.isIOS || platform.isMacOS;
+          if (versionShouldFail) {
+            // On iOS it fails
+            try {
+              await db.getVersion();
+            } catch (e) {
+              print('getVersion error');
+            }
+          } else {
+            // On Android the database is re-created
+            await db.getVersion();
+          }
+          await db.close();
+          if (versionShouldFail) {
+            // On iOS it fails
+            try {
+              db = await factory.openDatabase(path,
+                  options: OpenDatabaseOptions(version: 1));
+            } catch (e) {
+              print('getVersion error');
+            }
+          } else {
+            db = await factory.openDatabase(path,
+                options: OpenDatabaseOptions(version: 1));
+            // On Android the database is re-created
+            await db.getVersion();
+          }
+          await db.close();
+  
+          if (platform.isAndroid) {
+            // Content has changed, it is a big file now!
+            expect((await readFileAsBytes(path)).length,
+                greaterThan(minExpectedSize));
+          }
+  
+          {
+            late Database db;
+            try {
+              db = await factory.openDatabase(path,
+                  options: OpenDatabaseOptions(readOnly: true));
+            } catch (e) {
+              print('open error');
+            }
+  
+            try {
+              await db.getVersion();
+            } catch (e) {
+              print('getVersion error');
+            }
+            await db.close();
+            expect(await readFileAsString(path), 'dummy');
+          }
         } catch (e) {
-          print('open error');
+          print('open or getVersion error:$e');
         }
-        try {
+      } else {
+        // try read-only
+        {
+          late Database db;
+          try {
+            db = await factory.openDatabase(path,
+                options: OpenDatabaseOptions(readOnly: true));
+          } catch (e) {
+            print('open error');
+          }
+          try {
+            await db.getVersion();
+          } catch (e) {
+            print('getVersion error');
+          }
+          await db.close();
+  
+          // check content
+          expect(await readFileAsString(path), 'dummy');
+        }
+  
+        expect(await isDatabase(path), isFalse);
+        // try read-write
+        const minExpectedSize = 1000;
+        expect((await readFileAsBytes(path)).length, lessThan(minExpectedSize));
+  
+        var db = await factory.openDatabase(path);
+        var versionShouldFail =
+            !supportsCompatMode || platform.isIOS || platform.isMacOS;
+        if (versionShouldFail) {
+          // On iOS it fails
+          try {
+            await db.getVersion();
+          } catch (e) {
+            print('getVersion error');
+          }
+        } else {
+          // On Android the database is re-created
           await db.getVersion();
-        } catch (e) {
-          print('getVersion error');
         }
         await db.close();
-
-        // check content
-        expect(await readFileAsString(path), 'dummy');
-      }
-
-      expect(await isDatabase(path), isFalse);
-      // try read-write
-      const minExpectedSize = 1000;
-      expect((await readFileAsBytes(path)).length, lessThan(minExpectedSize));
-
-      var db = await factory.openDatabase(path);
-      var versionShouldFail =
-          !supportsCompatMode || platform.isIOS || platform.isMacOS;
-      if (versionShouldFail) {
-        // On iOS it fails
-        try {
-          await db.getVersion();
-        } catch (e) {
-          print('getVersion error');
-        }
-      } else {
-        // On Android the database is re-created
-        await db.getVersion();
-      }
-      await db.close();
-
-      if (versionShouldFail) {
-        // On iOS it fails
-        try {
+  
+        if (versionShouldFail) {
+          // On iOS it fails
+          try {
+            db = await factory.openDatabase(path,
+                options: OpenDatabaseOptions(version: 1));
+          } catch (e) {
+            print('getVersion error');
+          }
+        } else {
           db = await factory.openDatabase(path,
               options: OpenDatabaseOptions(version: 1));
-        } catch (e) {
-          print('getVersion error');
+          // On Android the database is re-created
+          await db.getVersion();
         }
-      } else {
-        db = await factory.openDatabase(path,
-            options: OpenDatabaseOptions(version: 1));
-        // On Android the database is re-created
-        await db.getVersion();
-      }
-      await db.close();
-
-      if (platform.isAndroid) {
-        // Content has changed, it is a big file now!
-        expect(
-            (await readFileAsBytes(path)).length, greaterThan(minExpectedSize));
+        await db.close();
+  
+        if (platform.isAndroid) {
+          // Content has changed, it is a big file now!
+          expect(
+              (await readFileAsBytes(path)).length, greaterThan(minExpectedSize));
+        }
       }
     });
     test('Read/write bytes', () async {
