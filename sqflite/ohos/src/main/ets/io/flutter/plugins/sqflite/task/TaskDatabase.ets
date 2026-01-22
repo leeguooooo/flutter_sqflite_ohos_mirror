@@ -65,18 +65,47 @@ async function query(context: common.Context, config: relationalStore.StoreConfi
       let rowValue: Object | null = null;
       const valuesTypeItem = valuesType![index];
       if ('number' == valuesTypeItem) {
-        let value = resultSet.getString(index);
-        let isIntegerString = /^-?\d+$/.test(value);
-        if (value && isIntegerString) {
-          let valueBig = BigInt(value);
-          if (valueBig > Number.MAX_SAFE_INTEGER || valueBig < Number.MIN_SAFE_INTEGER) {
-            rowValue = valueBig;
-          } else {
-            rowValue = Number.parseInt(valueBig.toString());
-          }
+        // 策略：优先使用 getValue()，只在大整数时用 getString() 精确处理
+        let directValue = resultSet.getValue(index);
+        
+        // 如果不是 number 类型，直接使用（例如 null）
+        if (typeof directValue !== 'number') {
+          rowValue = directValue;
+        } 
+        // 如果是安全整数范围内的整数，直接使用
+        else if (Number.isInteger(directValue) &&
+                 directValue <= Number.MAX_SAFE_INTEGER && 
+                 directValue >= Number.MIN_SAFE_INTEGER) {
+          rowValue = directValue;
         }
-        else{
-          rowValue = resultSet.getValue(index);
+        // 如果是浮点数（有小数部分），直接使用
+        else if (!Number.isInteger(directValue)) {
+          rowValue = directValue;
+        }
+        // 可能是大整数，用 getString 精确处理
+        else {
+          let value = resultSet.getString(index);
+          if (!value) {
+            rowValue = directValue;
+          } else {
+            // 判断是否为纯整数格式（不包括科学计数法）
+            let isIntegerString = /^-?\d+$/.test(value);
+            if (isIntegerString) {
+              try {
+                let valueBig = BigInt(value);
+                if (valueBig > Number.MAX_SAFE_INTEGER || valueBig < Number.MIN_SAFE_INTEGER) {
+                  rowValue = valueBig;
+                } else {
+                  rowValue = Number.parseInt(value);
+                }
+              } catch (e) {
+                rowValue = directValue;
+              }
+            } else {
+              // 其他情况（包括科学计数法），使用原始数值
+              rowValue = directValue;
+            }
+          }
         }
       } else {
         rowValue = resultSet.getValue(index);
