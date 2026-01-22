@@ -314,6 +314,11 @@ export class Database {
           return Number.parseInt(valueBig.toString());
         }
       }
+      // 匹配: -1.1, 1.23, -0.5, 1e10, 1.5e-5, -2.3E+10 等
+      let isFloatString = /^-?\d*\.?\d+([eE][+-]?\d+)?$/.test(value);
+      if (value && isFloatString) {
+        return Number.parseFloat(value);
+      }
     }
     return cursor.getValue(index);
   }

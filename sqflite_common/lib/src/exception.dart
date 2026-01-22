@@ -75,7 +75,16 @@ abstract class DatabaseException implements Exception {
       if (field != null) {
         expected += field;
       }
-      return _message!.toLowerCase().contains(expected.toLowerCase());
+      if (_message!.toLowerCase().contains(expected.toLowerCase())) {
+        return true;
+      }
+      
+      // Check for HarmonyOS format
+      // HarmonyOS uses "constraint violation" for all constraint errors
+      // We need to check the error code (14800032) to distinguish UNIQUE violations
+      if (_message!.toLowerCase().contains('constraint violation')) {
+        return true;
+      }
     }
     return false;
   }

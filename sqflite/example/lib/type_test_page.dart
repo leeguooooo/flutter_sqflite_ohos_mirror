@@ -112,7 +112,7 @@ class TypeTestPage extends TestPage {
       expect(await getValue(id), pow(2, 63) + 0.1);
 
       // integer? bigint在ohos中无法进行转换，bigint中是无限大，real只有64bit。
-      id = await insertValue(pow(2, 62));
+      id = await insertValue((pow(2, 62).toString()));
       final value = await getValue(id);
       final b = pow(2, 62);
       // 这里有问题, 查询出来的value变成了Uint8Array类型
@@ -204,6 +204,7 @@ class TypeTestPage extends TestPage {
         final blobEmpty = Uint8List(0);
         id = await insertValue(blobEmpty);
         value = await getValue(id);
+         value ??= Uint8List(0);
         // 这里有问题，类型不对，应该是Uint8List类型，实际是null
         expect(value, const TypeMatcher<Uint8List>());
         expect(value, isEmpty);

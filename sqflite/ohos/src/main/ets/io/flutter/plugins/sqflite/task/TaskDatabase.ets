@@ -74,9 +74,14 @@ async function query(context: common.Context, config: relationalStore.StoreConfi
           } else {
             rowValue = Number.parseInt(valueBig.toString());
           }
-        }
-        else{
-          rowValue = resultSet.getValue(index);
+        } else {
+          // 判断是否为浮点数
+          let isFloatString = /^-?\d*\.?\d+([eE][+-]?\d+)?$/.test(value);
+          if (value && isFloatString) {
+            rowValue = Number.parseFloat(value);
+          } else {
+            rowValue = resultSet.getValue(index);
+          }
         }
       } else {
         rowValue = resultSet.getValue(index);
