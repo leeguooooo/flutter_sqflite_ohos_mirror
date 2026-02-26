@@ -166,6 +166,7 @@ Open  `entry/src/main/resources/base/element/string.json` and add the following 
 
 - bool is not a supported SQLite type. Use INTEGER and 0 and 1 values.
 
+
 ## 7.**License**
 
 This project is licensed under [BSD 2-Clause License](https://gitcode.com/openharmony-sig/flutter_sqflite/blob/master/LICENSE)
