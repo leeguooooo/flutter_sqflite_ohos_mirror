@@ -95,6 +95,26 @@ class TypeTestPage extends TestPage {
       expect(await getValue(id), bigValue);
 
       await data.db.close();
+
+      // 在 sqflite 中，double 类型和 REAL 类型指的是同一个东西，使用 DOUBLE 或 FLOAT 来声明列，在数据库的存储方式是相同的。因此将 double 的用例迁移到 real 用例中，避免引起歧义。
+        final path_double = await initDeleteDb('type_double.db');
+        data.db = await openDatabase(path_double, version: 1,
+            onCreate: (Database db, int version) async {
+          await db
+            .execute('CREATE TABLE Test (id INTEGER PRIMARY KEY, value double)');
+        });
+        var id_double = await insertValue(-1.1);
+        expect(await getValue(id_double), -1.1);
+
+        id_double = await insertValue(198379342429.1);
+        final num_double = await getValue(id_double) as double;
+        expect(num_double, 198379342429.1);
+
+        id_double = await insertValue(pow(2, 32) + .1);
+        final num1_double = await getValue(id_double) as double;
+        final num2_double = await getValue(id_double) as double;
+        expect(num1_double, num2_double);
+        await data.db.close();
     });
 
     test('text', () async {
