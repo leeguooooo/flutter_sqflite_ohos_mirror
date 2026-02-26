@@ -634,7 +634,7 @@ export class Database {
         if (valueBig > Number.MAX_SAFE_INTEGER || valueBig < Number.MIN_SAFE_INTEGER) {
           return valueBig;
         } else {
-          return Number.parseInt(valueBig.toString());
+          return cursor.getValue(index);
         }
       }
     }
