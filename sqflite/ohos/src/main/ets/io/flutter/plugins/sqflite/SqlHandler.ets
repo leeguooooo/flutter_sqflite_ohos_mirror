@@ -48,8 +48,7 @@ abstract class BaseSqlHandler implements ISqlHandler {
 export class BeginImmediateHandler extends BaseSqlHandler {
   match(sql: string) {
     const upperSql = sql.toUpperCase();
-    return upperSql === Constant.SQL_BEGIN_IMMEDIATE || 
-           upperSql === Constant.SQL_BEGIN_IMMEDIATE + ' TRANSACTION';
+    return sql.toUpperCase() === Constant.SQL_BEGIN_IMMEDIATE || sql.toUpperCase() === Constant.SQL_BEGIN_TRANSACTION;
   }
 
   execute(_sql: string, operation: Operation, db: relationalStore.RdbStore): boolean {
@@ -65,7 +64,7 @@ export class BeginImmediateHandler extends BaseSqlHandler {
 /// 提交事务
 export class CommitHandler extends BaseSqlHandler {
   match(sql: string) {
-    return sql.toUpperCase() === Constant.SQL_COMMIT;
+    return sql.toUpperCase() === Constant.SQL_COMMIT || sql.toUpperCase() === Constant.SQL_COMMIT_TRANSACTION;
   }
 
   execute(sql: string, operation: Operation, db: relationalStore.RdbStore) {
@@ -102,8 +101,7 @@ export class RollbackHandler extends BaseSqlHandler {
 export class BeginExclusiveHandler extends BaseSqlHandler {
   match(sql: string) {
     const upperSql = sql.toUpperCase();
-    return upperSql === Constant.SQL_BEGIN_EXCLUSIVE || 
-           upperSql === Constant.SQL_BEGIN_EXCLUSIVE + ' TRANSACTION';
+    return sql.toUpperCase() === Constant.SQL_BEGIN_EXCLUSIVE || sql.toUpperCase() === Constant.SQL_ROLLBACK_TRANSACTION;
   }
   execute(_sql: string, operation: Operation, _db: relationalStore.RdbStore) {
     return true;

@@ -91,9 +91,12 @@ export class Constant {
   // memory database path
   static MEMORY_DATABASE_PATH: string = ":memory:";
   static SQL_BEGIN_IMMEDIATE: string = "BEGIN IMMEDIATE";
+  static SQL_BEGIN_TRANSACTION: string = "BEGIN TRANSACTION";
   static SQL_COMMIT: string = "COMMIT";
   static SQL_ROLLBACK: string = "ROLLBACK";
+  static SQL_COMMIT_TRANSACTION: string = "COMMIT TRANSACTION";
   static SQL_BEGIN_EXCLUSIVE: string = "BEGIN EXCLUSIVE";
+  static SQL_ROLLBACK_TRANSACTION: string = "ROLLBACK TRANSACTION";
   static SQL_ATTACH: string = "ATTACH";
   static SQL_DETACH: string = "DETACH";
   static SQL_PRAGMA_USER_VERSION = "PRAGMA user_version";
